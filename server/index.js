@@ -1,10 +1,14 @@
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const Anthropic = require('@anthropic-ai/sdk');
 
 const app = express();
-app.use(cors({ origin: 'http://localhost:5173' }));
+const PORT = process.env.PORT || 3001;
+const isProd = process.env.NODE_ENV === 'production';
+
+app.use(cors({ origin: isProd ? false : 'http://localhost:5173' }));
 app.use(express.json());
 
 const client = new Anthropic.default({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -40,4 +44,12 @@ Return ONLY a valid JSON array of exactly 3 recipe objects, no markdown, no expl
   }
 });
 
-app.listen(3001, () => console.log('Server running on http://localhost:3001'));
+// Serve React frontend in production
+if (isProd) {
+  app.use(express.static(path.join(__dirname, '../client/dist')));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../client/dist/index.html'));
+  });
+}
+
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
